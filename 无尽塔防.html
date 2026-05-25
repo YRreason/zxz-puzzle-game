@@ -1,0 +1,755 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>自动寻路塔防 Demo</title>
+  <style>
+    :root{
+      --bg:#07111f;
+      --panel:rgba(15,23,42,.82);
+      --panel2:rgba(255,255,255,.08);
+      --line:rgba(255,255,255,.14);
+      --text:#eef6ff;
+      --muted:#aab8cf;
+      --gold:#f6c453;
+      --path:#b8792f;
+      --path2:#f0b34d;
+      --grass:#123425;
+      --grass2:#163d2b;
+      --danger:#ef4444;
+      --good:#34d399;
+      --sky:#7dd3fc;
+      --violet:#c084fc;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+      color:var(--text);
+      background:
+        radial-gradient(circle at 20% 10%, rgba(45,212,191,.18), transparent 28%),
+        radial-gradient(circle at 85% 18%, rgba(168,85,247,.16), transparent 26%),
+        linear-gradient(135deg,#052e2b,#0f172a 45%,#1e1b4b);
+    }
+    .wrap{max-width:1280px;margin:0 auto;padding:20px}
+    .top{
+      display:flex;
+      justify-content:space-between;
+      gap:16px;
+      align-items:flex-end;
+      margin-bottom:14px;
+    }
+    h1{margin:0;font-size:34px;letter-spacing:.03em}
+    .sub{color:var(--muted);margin-top:6px}
+    .badge{
+      display:inline-flex;
+      gap:8px;
+      align-items:center;
+      padding:6px 12px;
+      border:1px solid var(--line);
+      border-radius:999px;
+      background:rgba(255,255,255,.08);
+      color:#dffcff;
+      font-size:13px;
+      margin-bottom:8px;
+    }
+    .layout{
+      display:grid;
+      grid-template-columns: 230px 684px 320px;
+      gap:14px;
+      align-items:start;
+    }
+    .card{
+      border:1px solid var(--line);
+      background:var(--panel);
+      border-radius:24px;
+      box-shadow: 0 20px 50px rgba(0,0,0,.28);
+      backdrop-filter: blur(10px);
+      overflow:hidden;
+    }
+    .card .inner{padding:14px}
+    .card-title{
+      font-size:18px;
+      font-weight:900;
+      margin-bottom:10px;
+      display:flex;
+      align-items:center;
+      gap:8px;
+    }
+    .grid-levels{
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:8px;
+      margin-bottom:8px;
+    }
+    .chapter-title{
+      color:#cbd5e1;
+      font-size:13px;
+      font-weight:800;
+      margin:14px 0 7px;
+    }
+    button{
+      border:0;
+      color:var(--text);
+      border-radius:16px;
+      background:rgba(255,255,255,.1);
+      padding:10px 12px;
+      cursor:pointer;
+      transition:.15s;
+      font-weight:800;
+    }
+    button:hover{background:rgba(255,255,255,.18);transform:translateY(-1px)}
+    button:disabled{opacity:.4;cursor:not-allowed;transform:none}
+    .level-btn{
+      border:1px solid var(--line);
+      padding:9px 6px;
+      text-align:center;
+      min-height:48px;
+    }
+    .level-btn.active{background:#fff;color:#0f172a}
+    .level-btn .stars{font-size:10px;margin-top:3px;color:#fde68a}
+    .hud{
+      display:grid;
+      grid-template-columns:repeat(2,1fr);
+      gap:8px;
+      margin-bottom:10px;
+    }
+    .hud-item{
+      border:1px solid var(--line);
+      background:var(--panel2);
+      padding:11px;
+      border-radius:18px;
+      font-size:14px;
+      font-weight:800;
+    }
+    .main-btn{
+      width:100%;
+      background:linear-gradient(135deg,#facc15,#f59e0b);
+      color:#172033;
+      margin-bottom:10px;
+      font-size:15px;
+    }
+    .secondary-btn{
+      border:1px solid var(--line);
+      background:rgba(255,255,255,.1);
+    }
+    .danger-btn{background:#dc2626}
+    .toolbar{display:flex;gap:8px;flex-wrap:wrap}
+    .game-title{
+      display:flex;
+      justify-content:space-between;
+      gap:12px;
+      padding:14px 16px 0;
+      align-items:flex-start;
+    }
+    .game-title b{font-size:19px}
+    .game-title span{font-size:13px;color:var(--muted)}
+    canvas{
+      display:block;
+      width:684px;
+      height:418px;
+      image-rendering:auto;
+      border-radius:22px;
+      margin:14px auto;
+      background:
+        radial-gradient(circle at 30% 20%,rgba(255,255,255,.08),transparent 30%),
+        linear-gradient(135deg,rgba(15,23,42,.95),rgba(30,41,59,.9));
+      border:1px solid var(--line);
+      box-shadow: inset 0 0 60px rgba(0,0,0,.3);
+      cursor:pointer;
+    }
+    .message{
+      min-height:64px;
+      color:#e2e8f0;
+      border:1px solid var(--line);
+      background:var(--panel2);
+      border-radius:18px;
+      padding:12px;
+      font-size:14px;
+      line-height:1.45;
+    }
+    .tower-btn{
+      width:100%;
+      text-align:left;
+      border:1px solid var(--line);
+      margin-bottom:8px;
+    }
+    .tower-btn.active{background:#fff;color:#0f172a}
+    .tower-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .tower-desc{font-size:12px;color:#cbd5e1;margin-top:5px;font-weight:500}
+    .tower-btn.active .tower-desc{color:#475569}
+    .gold{color:#facc15}
+    .tower-info{
+      border:1px solid var(--line);
+      background:var(--panel2);
+      border-radius:18px;
+      padding:12px;
+      font-size:14px;
+      line-height:1.7;
+      margin-bottom:10px;
+    }
+    .rules{
+      font-size:13px;
+      color:#cbd5e1;
+      line-height:1.55;
+    }
+    .rules p{margin:7px 0}
+    @media(max-width:1180px){
+      .layout{grid-template-columns:1fr}
+      canvas{width:100%;height:auto}
+      .top{align-items:flex-start;flex-direction:column}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <div class="badge">✨ 纯 HTML 单文件 Demo · 自动寻路塔防</div>
+        <h1>自动寻路塔防：基地守护战</h1>
+        <div class="sub">24 关 / 4 章 / 路点行军 / 波次防守 / 建塔升级出售 / 三星评级 / 建筑伤害×20</div>
+      </div>
+      <div class="toolbar">
+        <button class="secondary-btn" id="pauseBtn">暂停</button>
+        <button class="secondary-btn" id="resetBtn">重开本关</button>
+      </div>
+    </div>
+
+    <div class="layout">
+      <section class="card">
+        <div class="inner">
+          <div class="card-title">🗺️ 关卡选择</div>
+          <div id="levelList"></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="game-title">
+          <div>
+            <b id="levelName">第 1 关</b><br/>
+            <span id="levelMeta">路线 / 波次 / 章节</span>
+          </div>
+          <span id="chapterName"></span>
+        </div>
+        <canvas id="game" width="684" height="418"></canvas>
+      </section>
+
+      <aside class="card">
+        <div class="inner">
+          <div class="hud">
+            <div class="hud-item">❤️ 基地：<span id="hpText">20/20</span></div>
+            <div class="hud-item">🪙 金币：<span id="goldText">0</span></div>
+            <div class="hud-item">⚔️ 波次：<span id="waveText">0/0</span></div>
+            <div class="hud-item">⭐ 评级：<span id="starText">★★★</span></div>
+          </div>
+          <button class="main-btn" id="nextWaveBtn">开始下一波</button>
+          <div class="message" id="message">选择塔位建造防线，然后开始波次。路径格不可建塔。</div>
+        </div>
+
+        <div class="inner">
+          <div class="card-title">🎯 防御塔</div>
+          <div id="towerList"></div>
+        </div>
+
+        <div class="inner">
+          <div class="card-title">🛠️ 塔操作</div>
+          <div id="towerPanel" class="tower-info">点击地图上的塔后，可升级或出售。</div>
+          <div class="toolbar">
+            <button id="upgradeBtn">升级</button>
+            <button id="sellBtn" class="danger-btn">出售</button>
+          </div>
+        </div>
+
+        <div class="inner rules">
+          <div class="card-title">💀 规则</div>
+          <p>怪物沿黄色路点路径行军，进入基地会扣血。</p>
+          <p>路径格不可建塔。正式工程可在建塔时接入 A* 检测，防止堵死入口到基地。</p>
+          <p>当前为建筑伤害×20测试版：箭塔、炮塔、冰塔、雷塔伤害大幅提高，方便快速验证完整关卡流程。</p>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+<script>
+const TILE = 38, COLS = 18, ROWS = 11, WIDTH = COLS*TILE, HEIGHT = ROWS*TILE;
+const BASE_HP = 20, SELL_RATE = 0.6;
+
+const chapters = [
+  { id:1, name:"翠林前线", subtitle:"基础造塔", unlockTower:"arrow" },
+  { id:2, name:"熔岩峡道", subtitle:"群怪与速度", unlockTower:"cannon" },
+  { id:3, name:"霜风双线", subtitle:"控制与护甲", unlockTower:"frost" },
+  { id:4, name:"雷鸣王座", subtitle:"多线与 BOSS", unlockTower:"storm" }
+];
+
+const towerDefs = {
+  arrow:{ name:"箭塔", cost:75, range:84, damage:140, cooldown:.9, color:"#34d399", icon:"箭", desc:"低价单体补刀，适合防漏怪" },
+  cannon:{ name:"炮塔", cost:135, range:78, damage:156, cooldown:1.95, splash:36, color:"#fb923c", icon:"炮", desc:"范围伤害，适合弯道清群" },
+  frost:{ name:"冰塔", cost:125, range:92, damage:64, cooldown:1.15, slow:.38, slowDuration:1.8, color:"#7dd3fc", icon:"冰", desc:"低伤害减速塔，提升全线输出时间" },
+  storm:{ name:"雷塔", cost:185, range:98, damage:360, cooldown:1.2, chain:3, color:"#c084fc", icon:"雷", desc:"连锁攻击，克制精英与 BOSS 护卫" }
+};
+
+const enemyDefs = {
+  normal:{ name:"普通怪", hp:241, speed:47, reward:5, baseDamage:1, color:"#f43f5e", label:"普" },
+  fast:{ name:"快速怪", hp:166, speed:92, reward:6, baseDamage:1, color:"#38bdf8", label:"快" },
+  heavy:{ name:"厚血怪", hp:922, speed:38, reward:11, baseDamage:2, color:"#a855f7", label:"厚" },
+  elite:{ name:"精英怪", hp:1474, speed:42, reward:18, baseDamage:3, color:"#f59e0b", label:"精" },
+  boss:{ name:"BOSS", hp:7200, speed:28, reward:80, baseDamage:6, color:"#b91c1c", label:"王", boss:true }
+};
+
+function wp(col,row){ return {x:col*TILE+TILE/2,y:row*TILE+TILE/2,col,row}; }
+function lineTiles(a,b){
+  const arr=[]; const dx=Math.sign(b.col-a.col), dy=Math.sign(b.row-a.row);
+  let c=a.col,r=a.row; arr.push(`${c},${r}`);
+  while(c!==b.col || r!==b.row){ if(c!==b.col)c+=dx; if(r!==b.row)r+=dy; arr.push(`${c},${r}`); }
+  return arr;
+}
+function buildPath(points){
+  const set=new Set();
+  for(let i=0;i<points.length-1;i++) lineTiles(points[i],points[i+1]).forEach(t=>set.add(t));
+  return {waypoints:points,pathTiles:set};
+}
+const pathTemplates = {
+  straight:[buildPath([wp(0,5),wp(17,5)])],
+  bend:[buildPath([wp(0,4),wp(5,4),wp(5,7),wp(11,7),wp(11,3),wp(17,3)])],
+  snake:[buildPath([wp(0,4),wp(4,4),wp(4,7),wp(9,7),wp(9,3),wp(14,3),wp(14,6),wp(17,6)])],
+  split:[
+    buildPath([wp(0,4),wp(4,4),wp(7,2),wp(12,2),wp(15,4),wp(17,4)]),
+    buildPath([wp(0,6),wp(4,6),wp(7,8),wp(12,8),wp(15,6),wp(17,6)])
+  ],
+  dual:[
+    buildPath([wp(0,3),wp(5,3),wp(8,5),wp(12,5),wp(17,5)]),
+    buildPath([wp(0,8),wp(5,8),wp(8,5),wp(12,5),wp(17,5)])
+  ],
+  dualFork:[
+    buildPath([wp(0,2),wp(4,2),wp(7,5),wp(10,5),wp(13,3),wp(17,3)]),
+    buildPath([wp(0,8),wp(4,8),wp(7,5),wp(10,5),wp(13,7),wp(17,7)])
+  ],
+  triple:[
+    buildPath([wp(0,2),wp(5,2),wp(8,5),wp(12,5),wp(17,5)]),
+    buildPath([wp(0,5),wp(6,5),wp(12,5),wp(17,5)]),
+    buildPath([wp(0,9),wp(5,9),wp(8,5),wp(12,5),wp(17,5)])
+  ],
+  final:[
+    buildPath([wp(0,1),wp(4,1),wp(6,4),wp(10,4),wp(13,2),wp(17,2)]),
+    buildPath([wp(0,5),wp(5,5),wp(8,7),wp(12,7),wp(14,5),wp(17,5)]),
+    buildPath([wp(0,10),wp(4,10),wp(6,8),wp(10,8),wp(13,9),wp(17,9)])
+  ]
+};
+
+function enemyGroupsForLevel(level){
+  const chapter=Math.ceil(level/6), local=((level-1)%6)+1;
+  const waves=Math.min(7+local+chapter,16), result=[];
+  for(let w=1; w<=waves; w++){
+    const groups=[], density=7+local+w+chapter;
+    groups.push({type:"normal",count:density,interval:Math.max(.26,.72-chapter*.035-w*.01)});
+    if(chapter>=2 && w>=3) groups.push({type:"fast",count:Math.floor(3+w*.9+local*.6),interval:Math.max(.22,.48-chapter*.02)});
+    if(chapter>=3 && w>=4) groups.push({type:"heavy",count:Math.floor(1+w*.35+local*.25),interval:.82});
+    if(chapter>=4 && w>=5) groups.push({type:"elite",count:Math.floor(1+w*.25),interval:.96});
+    if(level===23 && w===waves) groups.push({type:"boss",count:1,interval:1.2,hpMulti:.55});
+    if(level===24 && w>=waves-1) groups.push({type:"boss",count:w===waves?2:1,interval:1.8,hpMulti:w===waves?1.15:.75});
+    result.push(groups);
+  }
+  return result;
+}
+
+function levelConfig(level){
+  const chapter=Math.ceil(level/6), local=((level-1)%6)+1;
+  const template = level<=2?"straight":level<=4?"bend":level<=6?"snake":level<=9?"bend":level<=12?"split":level<=14?"snake":level<=17?"dual":level<=18?"dualFork":level<=20?"dualFork":level<=23?"triple":"final";
+  const unlocked=["arrow"]; if(chapter>=2)unlocked.push("cannon"); if(chapter>=3)unlocked.push("frost"); if(chapter>=4)unlocked.push("storm");
+  return {
+    id:level, chapter, local,
+    name:`${chapters[chapter-1].name} · ${local}`,
+    startGold:145+chapter*25+local*8,
+    baseHp:BASE_HP,
+    template,
+    paths:pathTemplates[template],
+    unlockedTowers:unlocked,
+    waves:enemyGroupsForLevel(level),
+    hpScaleBase:1+(level-1)*.055,
+    hpScaleWave:.08+chapter*.03,
+    rewardBase:Math.max(6,12-chapter)+local
+  };
+}
+
+const canvas=document.getElementById("game"), ctx=canvas.getContext("2d");
+const ui = {
+  levelList:document.getElementById("levelList"),
+  levelName:document.getElementById("levelName"),
+  levelMeta:document.getElementById("levelMeta"),
+  chapterName:document.getElementById("chapterName"),
+  hpText:document.getElementById("hpText"),
+  goldText:document.getElementById("goldText"),
+  waveText:document.getElementById("waveText"),
+  starText:document.getElementById("starText"),
+  message:document.getElementById("message"),
+  towerList:document.getElementById("towerList"),
+  towerPanel:document.getElementById("towerPanel"),
+  pauseBtn:document.getElementById("pauseBtn"),
+  resetBtn:document.getElementById("resetBtn"),
+  nextWaveBtn:document.getElementById("nextWaveBtn"),
+  upgradeBtn:document.getElementById("upgradeBtn"),
+  sellBtn:document.getElementById("sellBtn")
+};
+
+let state = {};
+let clearedLevels = JSON.parse(localStorage.getItem("td_cleared_levels_html") || "{}");
+
+function resetLevel(level=state.selectedLevel||1){
+  const config=levelConfig(level);
+  state={
+    selectedLevel:level, config,
+    gold:config.startGold, baseHp:config.baseHp, wave:0,
+    running:false, selectedTower:config.unlockedTowers[0],
+    towers:[], enemies:[], projectiles:[], damageTexts:[], message:`第 ${level} 关准备开始：${config.name}。`,
+    selectedTowerId:null, nextEnemyId:1, nextTowerId:1, nextProjectileId:1,
+    spawnQueue:[], waveActive:false, lastTime:performance.now()
+  };
+  renderUI();
+}
+function stars(){
+  if(state.baseHp>=Math.ceil(state.config.baseHp*.8))return 3;
+  if(state.baseHp>=Math.ceil(state.config.baseHp*.5))return 2;
+  if(state.baseHp>0)return 1;
+  return 0;
+}
+function unlockedMaxLevel(){
+  const nums=Object.keys(clearedLevels).map(Number);
+  return Math.min(24, Math.max(1, nums.length?Math.max(...nums)+1:1));
+}
+function allPathTiles(){
+  const set=new Set();
+  state.config.paths.forEach(p=>p.pathTiles.forEach(t=>set.add(t)));
+  return set;
+}
+function setMessage(msg){ state.message=msg; ui.message.textContent=msg; }
+function dist(a,b){ const dx=a.x-b.x, dy=a.y-b.y; return Math.hypot(dx,dy); }
+function clamp(n,min,max){ return Math.max(min,Math.min(max,n)); }
+
+function createEnemy(type,pathIndex,hpScale,hpMulti=1){
+  const def=enemyDefs[type], path=state.config.paths[pathIndex] || state.config.paths[0];
+  const hp=Math.round(def.hp*hpScale*hpMulti);
+  return {
+    id:state.nextEnemyId++, type, pathIndex,
+    x:path.waypoints[0].x, y:path.waypoints[0].y, waypointIndex:1,
+    hp, maxHp:hp, baseSpeed:def.speed, speed:def.speed,
+    slowTimer:0, slowFactor:0, alive:true,
+    reward:def.reward, baseDamage:def.baseDamage, boss:!!def.boss
+  };
+}
+
+function startNextWave(){
+  const c=state.config;
+  if(state.wave>=c.waves.length) return;
+  if(state.waveActive){ setMessage("当前波次还没结束。"); return; }
+  const plan=c.waves[state.wave], q=[];
+  let time=0;
+  const hpScale=c.hpScaleBase*(1+state.wave*c.hpScaleWave);
+  plan.forEach((group,groupIndex)=>{
+    for(let i=0;i<group.count;i++){
+      q.push({time:time+i*group.interval,type:group.type,hpScale,hpMulti:group.hpMulti||1,pathIndex:(i+groupIndex+state.wave)%c.paths.length});
+    }
+    time += group.count*group.interval + .9;
+  });
+  state.spawnQueue=q;
+  state.waveActive=true;
+  state.wave++;
+  state.running=true;
+  setMessage(`第 ${state.wave}/${c.waves.length} 波开始！`);
+  renderUI();
+}
+function handleTileClick(x,y){
+  const col=Math.floor(x/TILE), row=Math.floor(y/TILE), key=`${col},${row}`;
+  const existing=state.towers.find(t=>t.col===col&&t.row===row);
+  if(existing){ state.selectedTowerId=existing.id; setMessage(`${existing.name} Lv.${existing.level} 已选中，可升级或出售。`); renderUI(); return; }
+  if(allPathTiles().has(key)){ setMessage("这里是怪物路径，不能建塔。"); return; }
+  const def=towerDefs[state.selectedTower];
+  if(state.gold<def.cost){ setMessage(`金币不足，需要 ${def.cost} 金币。`); return; }
+  const tower={
+    id:state.nextTowerId++, type:state.selectedTower, name:def.name,
+    col,row,x:col*TILE+TILE/2,y:row*TILE+TILE/2,level:1,
+    range:def.range, damage:def.damage, cooldownMax:def.cooldown, cooldown:0,
+    splash:def.splash||0, slow:def.slow||0, slowDuration:def.slowDuration||0, chain:def.chain||0,
+    invested:def.cost
+  };
+  state.towers.push(tower);
+  state.gold-=def.cost;
+  state.selectedTowerId=tower.id;
+  setMessage(`建造 ${def.name} 成功。`);
+  renderUI();
+}
+function upgradeTower(){
+  const t=state.towers.find(t=>t.id===state.selectedTowerId);
+  if(!t)return;
+  if(t.level>=3){ setMessage("这座塔已经满级。"); return; }
+  const cost=t.level===1?110:185;
+  if(state.gold<cost){ setMessage(`升级金币不足，需要 ${cost}。`); return; }
+  state.gold-=cost;
+  t.level++; t.damage=Number((t.damage*1.32).toFixed(1)); t.range+=6; t.cooldownMax=Math.max(.48,t.cooldownMax*.96);
+  if(t.splash)t.splash+=3; if(t.chain)t.chain+=1; if(t.slow)t.slow=Math.min(.55,t.slow+.06);
+  t.invested+=cost;
+  setMessage("升级成功：伤害、范围与特殊效果提升。");
+  renderUI();
+}
+function sellTower(){
+  const idx=state.towers.findIndex(t=>t.id===state.selectedTowerId);
+  if(idx<0)return;
+  const refund=Math.floor(state.towers[idx].invested*SELL_RATE);
+  state.gold+=refund;
+  state.towers.splice(idx,1);
+  state.selectedTowerId=null;
+  setMessage(`出售成功，返还 ${refund} 金币。`);
+  renderUI();
+}
+
+function update(dt){
+  if(!state.running || state.baseHp<=0) return;
+
+  for(let i=state.spawnQueue.length-1;i>=0;i--){
+    const q=state.spawnQueue[i]; q.time-=dt;
+    if(q.time<=0){ state.enemies.push(createEnemy(q.type,q.pathIndex,q.hpScale,q.hpMulti)); state.spawnQueue.splice(i,1); }
+  }
+
+  let baseDamage=0;
+  state.enemies.forEach(e=>{
+    if(!e.alive)return;
+    const path=state.config.paths[e.pathIndex] || state.config.paths[0];
+    const target=path.waypoints[e.waypointIndex];
+    if(!target){ e.alive=false; baseDamage+=e.baseDamage; return; }
+    e.slowTimer=Math.max(0,e.slowTimer-dt);
+    e.speed=e.baseSpeed*(e.slowTimer>0?1-e.slowFactor:1);
+    const dx=target.x-e.x, dy=target.y-e.y, d=Math.hypot(dx,dy), move=e.speed*dt;
+    if(d<=move){
+      const next=e.waypointIndex+1;
+      if(next>=path.waypoints.length){ e.x=target.x; e.y=target.y; e.alive=false; baseDamage+=e.baseDamage; }
+      else { e.x=target.x; e.y=target.y; e.waypointIndex=next; }
+    } else {
+      e.x += dx/d*move; e.y += dy/d*move;
+    }
+  });
+  if(baseDamage>0){ state.baseHp=clamp(state.baseHp-baseDamage,0,state.config.baseHp); renderUI(); }
+
+  state.towers.forEach(t=>{
+    t.cooldown=Math.max(0,t.cooldown-dt);
+    if(t.cooldown>0)return;
+    const candidates=state.enemies.filter(e=>e.alive&&e.hp>0&&dist(t,e)<=t.range).sort((a,b)=>b.waypointIndex-a.waypointIndex || b.x-a.x);
+    const target=candidates[0];
+    if(!target)return;
+
+    state.projectiles.push({id:state.nextProjectileId++,fromX:t.x,fromY:t.y,toX:target.x,toY:target.y,ttl:.14,type:t.type});
+
+    const applyDamage=(e,dmg)=>{
+      if(!e.alive)return;
+      e.hp-=dmg;
+      state.damageTexts.push({x:e.x,y:e.y-18,text:`-${Math.round(dmg)}`,ttl:.45});
+      if(e.hp<=0){ e.alive=false; state.gold+=e.reward; }
+    };
+
+    if(t.type==="cannon" && t.splash){
+      state.enemies.forEach(e=>{ if(e.alive&&e.hp>0&&dist(e,target)<=t.splash) applyDamage(e,t.damage); });
+    } else if(t.type==="frost"){
+      applyDamage(target,t.damage);
+      target.slowFactor=Math.max(target.slowFactor||0,t.slow);
+      target.slowTimer=Math.max(target.slowTimer||0,t.slowDuration);
+    } else if(t.type==="storm" && t.chain){
+      state.enemies.filter(e=>e.alive&&e.hp>0&&dist(t,e)<=t.range)
+        .sort((a,b)=>dist(target,a)-dist(target,b))
+        .slice(0,t.chain)
+        .forEach((e,idx)=>applyDamage(e,t.damage*Math.pow(.78,idx)));
+    } else {
+      applyDamage(target,t.damage);
+    }
+    t.cooldown=t.cooldownMax;
+  });
+
+  state.enemies=state.enemies.filter(e=>e.alive&&e.hp>0);
+  state.projectiles=state.projectiles.map(p=>({...p,ttl:p.ttl-dt})).filter(p=>p.ttl>0);
+  state.damageTexts=state.damageTexts.map(d=>({...d,ttl:d.ttl-dt,y:d.y-18*dt})).filter(d=>d.ttl>0);
+
+  if(state.waveActive && state.spawnQueue.length===0 && state.enemies.length===0){
+    state.waveActive=false;
+    const reward=state.config.rewardBase + state.wave*3;
+    state.gold+=reward;
+    if(state.wave>=state.config.waves.length){
+      state.running=false;
+      const s=stars();
+      clearedLevels[state.selectedLevel]=Math.max(clearedLevels[state.selectedLevel]||0,s);
+      localStorage.setItem("td_cleared_levels_html",JSON.stringify(clearedLevels));
+      setMessage(`第 ${state.selectedLevel} 关通关！评级：${"★".repeat(s)}${"☆".repeat(3-s)}。`);
+      renderLevels();
+    } else {
+      setMessage(`第 ${state.wave} 波结束，获得 ${reward} 金币奖励。`);
+    }
+    renderUI();
+  }
+
+  if(state.baseHp<=0){
+    state.running=false; state.waveActive=false; state.spawnQueue=[];
+    setMessage("基地被攻破，防守失败。建议把炮塔放在弯道，冰塔放在交汇点，雷塔留给精英与 BOSS。");
+    renderUI();
+  }
+}
+
+function draw(){
+  ctx.clearRect(0,0,WIDTH,HEIGHT);
+
+  for(let r=0;r<ROWS;r++){
+    for(let c=0;c<COLS;c++){
+      const isPath=allPathTiles().has(`${c},${r}`);
+      ctx.fillStyle=isPath ? "rgba(180,110,35,.55)" : ((r+c)%2? "rgba(18,52,37,.72)" : "rgba(22,61,43,.72)");
+      ctx.fillRect(c*TILE,r*TILE,TILE,TILE);
+      ctx.strokeStyle="rgba(255,255,255,.055)";
+      ctx.strokeRect(c*TILE,r*TILE,TILE,TILE);
+    }
+  }
+
+  state.config.paths.forEach(path=>{
+    ctx.lineWidth=9; ctx.lineCap="round"; ctx.lineJoin="round"; ctx.strokeStyle="rgba(251,191,36,.82)";
+    ctx.beginPath(); path.waypoints.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)); ctx.stroke();
+    ctx.lineWidth=3; ctx.strokeStyle="rgba(120,53,15,.55)";
+    ctx.beginPath(); path.waypoints.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y)); ctx.stroke();
+  });
+
+  const selected=state.towers.find(t=>t.id===state.selectedTowerId);
+  if(selected){
+    ctx.beginPath(); ctx.arc(selected.x,selected.y,selected.range,0,Math.PI*2);
+    ctx.fillStyle="rgba(255,255,255,.08)"; ctx.fill();
+    ctx.strokeStyle="rgba(255,255,255,.28)"; ctx.stroke();
+  }
+
+  state.projectiles.forEach(p=>{
+    const color=p.type==="cannon"?"#fb923c":p.type==="frost"?"#7dd3fc":p.type==="storm"?"#c084fc":"#34d399";
+    ctx.strokeStyle=color; ctx.lineWidth=p.type==="storm"?4:3; ctx.lineCap="round";
+    ctx.beginPath(); ctx.moveTo(p.fromX,p.fromY); ctx.lineTo(p.toX,p.toY); ctx.stroke();
+  });
+
+  state.towers.forEach(t=>{
+    const def=towerDefs[t.type];
+    ctx.save();
+    ctx.translate(t.x,t.y);
+    ctx.fillStyle=def.color;
+    roundRect(ctx,-16,-16,32,32,12,true,false);
+    ctx.strokeStyle=t.id===state.selectedTowerId?"#fff":"rgba(15,23,42,.95)";
+    ctx.lineWidth=3; roundRect(ctx,-16,-16,32,32,12,false,true);
+    ctx.fillStyle="#0f172a"; ctx.font="900 12px system-ui"; ctx.textAlign="center"; ctx.textBaseline="middle";
+    ctx.fillText(def.icon,0,-1);
+    ctx.fillStyle="#020617"; roundRect(ctx,-9,12,18,12,6,true,false);
+    ctx.fillStyle="#fff"; ctx.font="900 9px system-ui"; ctx.fillText(t.level,0,18);
+    ctx.restore();
+  });
+
+  state.enemies.forEach(e=>{
+    const def=enemyDefs[e.type], radius=e.boss?21:14;
+    ctx.save(); ctx.translate(e.x,e.y);
+    ctx.fillStyle=def.color; ctx.beginPath(); ctx.arc(0,0,radius,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle="#020617"; ctx.lineWidth=3; ctx.stroke();
+    ctx.fillStyle="#fff"; ctx.font=`900 ${e.boss?13:10}px system-ui`; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(def.label,0,0);
+    const bw=e.boss?56:32, bh=e.boss?6:5;
+    ctx.fillStyle="#020617"; roundRect(ctx,-bw/2,radius+4,bw,bh,4,true,false);
+    ctx.fillStyle="#bef264"; roundRect(ctx,-bw/2,radius+4,bw*clamp(e.hp/e.maxHp,0,1),bh,4,true,false);
+    if(e.slowTimer>0){ ctx.fillStyle="#bae6fd"; ctx.font="14px system-ui"; ctx.fillText("❄",radius*.9,-radius*.85); }
+    ctx.restore();
+  });
+
+  state.damageTexts.forEach(d=>{
+    ctx.save();
+    ctx.globalAlpha=clamp(d.ttl/.45,0,1);
+    ctx.fillStyle="#fde68a";
+    ctx.font="900 12px system-ui";
+    ctx.textAlign="center";
+    ctx.fillText(d.text,d.x,d.y);
+    ctx.restore();
+  });
+
+  ctx.fillStyle="rgba(2,6,23,.82)";
+  roundRect(ctx,WIDTH-76,8,64,26,13,true,false);
+  ctx.fillStyle="#fff"; ctx.font="800 12px system-ui"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText("🏰 基地",WIDTH-44,21);
+}
+function roundRect(ctx,x,y,w,h,r,fill,stroke){
+  if(w<2*r)r=w/2; if(h<2*r)r=h/2;
+  ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+  if(fill)ctx.fill(); if(stroke)ctx.stroke();
+}
+
+function renderLevels(){
+  let html="";
+  chapters.forEach(ch=>{
+    html += `<div class="chapter-title">第 ${ch.id} 章 · ${ch.name}</div><div class="grid-levels">`;
+    for(let i=1;i<=6;i++){
+      const level=(ch.id-1)*6+i, best=clearedLevels[level]||0;
+      const locked=level>Math.max(unlockedMaxLevel(), state.selectedLevel||1);
+      html += `<button class="level-btn ${state.selectedLevel===level?"active":""}" ${locked?"disabled":""} data-level="${level}">
+        <div>${level}</div><div class="stars">${best?"★".repeat(best):(locked?"锁":"未")}</div>
+      </button>`;
+    }
+    html += `</div>`;
+  });
+  ui.levelList.innerHTML=html;
+  ui.levelList.querySelectorAll("[data-level]").forEach(btn=>{
+    btn.onclick=()=>resetLevel(Number(btn.dataset.level));
+  });
+}
+function renderTowers(){
+  ui.towerList.innerHTML=state.config.unlockedTowers.map(key=>{
+    const d=towerDefs[key];
+    return `<button class="tower-btn ${state.selectedTower===key?"active":""}" data-tower="${key}">
+      <div class="tower-row"><b>${d.icon} ${d.name}</b><span class="gold">${d.cost}</span></div>
+      <div class="tower-desc">${d.desc}</div>
+    </button>`;
+  }).join("");
+  ui.towerList.querySelectorAll("[data-tower]").forEach(btn=>{
+    btn.onclick=()=>{state.selectedTower=btn.dataset.tower;renderUI();};
+  });
+}
+function renderUI(){
+  const c=state.config, ch=chapters[c.chapter-1], s=stars();
+  ui.levelName.textContent=`第 ${state.selectedLevel} 关：${c.name}`;
+  ui.levelMeta.textContent=`路线：${c.template} · 波次：${c.waves.length} · ${ch.subtitle}`;
+  ui.chapterName.textContent=ch.name;
+  ui.hpText.textContent=`${state.baseHp}/${c.baseHp}`;
+  ui.goldText.textContent=state.gold;
+  ui.waveText.textContent=`${state.wave}/${c.waves.length}`;
+  ui.starText.textContent="★".repeat(s)+"☆".repeat(3-s);
+  ui.message.textContent=state.message;
+  ui.pauseBtn.textContent=state.running?"暂停":"继续";
+  ui.nextWaveBtn.disabled=state.baseHp<=0 || (state.wave>=c.waves.length && !state.waveActive && state.enemies.length===0) || state.waveActive;
+
+  const t=state.towers.find(t=>t.id===state.selectedTowerId);
+  if(t){
+    ui.towerPanel.innerHTML=`<b>${t.name} Lv.${t.level}</b><br>伤害：${t.damage}<br>范围：${t.range}<br>攻击间隔：${t.cooldownMax.toFixed(2)}s<br>出售返还：${Math.floor(t.invested*SELL_RATE)} 金币`;
+    ui.upgradeBtn.disabled=t.level>=3;
+    ui.sellBtn.disabled=false;
+  } else {
+    ui.towerPanel.textContent="点击地图上的塔后，可升级或出售。";
+    ui.upgradeBtn.disabled=true;
+    ui.sellBtn.disabled=true;
+  }
+  renderLevels();
+  renderTowers();
+}
+
+canvas.addEventListener("click",e=>{
+  const rect=canvas.getBoundingClientRect();
+  const x=(e.clientX-rect.left)*(canvas.width/rect.width);
+  const y=(e.clientY-rect.top)*(canvas.height/rect.height);
+  handleTileClick(x,y);
+});
+ui.pauseBtn.onclick=()=>{state.running=!state.running;renderUI();};
+ui.resetBtn.onclick=()=>resetLevel(state.selectedLevel);
+ui.nextWaveBtn.onclick=startNextWave;
+ui.upgradeBtn.onclick=upgradeTower;
+ui.sellBtn.onclick=sellTower;
+
+function loop(now){
+  const dt=Math.min(.033,(now-state.lastTime)/1000); state.lastTime=now;
+  update(dt); draw();
+  requestAnimationFrame(loop);
+}
+
+resetLevel(1);
+requestAnimationFrame(loop);
+</script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/v833ccba57c9e4d2798f2e76cebdd09a11778172276447" integrity="sha512-57MDmcccJXYtNnH+ZiBwzC4jb2rvgVCEokYN+L/nLlmO8rfYT/gIpW2A569iJ/3b+0UEasghjuZH/ma3wIs/EQ==" data-cf-beacon='{"version":"2024.11.0","token":"7939e04a4baf43c8b86a560f74aac60e","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
+</body>
+</html>
